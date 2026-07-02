@@ -1,0 +1,1521 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  AI_ENGINEER
+  PROMPT_ENGINEER
+  KNOWLEDGE_MANAGER
+  REVIEWER
+  VIEWER
+}
+
+enum AssistantStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum AssistantVisibility {
+  PRIVATE
+  WORKSPACE
+}
+
+enum KnowledgeSourceType {
+  FILE
+  FOLDER
+  WEBSITE
+  SITEMAP
+  GIT_REPOSITORY
+  NOTION
+  CONFLUENCE
+  GOOGLE_DRIVE
+  SHAREPOINT
+  API
+  POSTGRESQL
+  MYSQL
+  MSSQL
+  MONGODB
+  S3
+  AZURE_BLOB
+  CUSTOM
+}
+
+enum KnowledgeStatus {
+  DRAFT
+  READY
+  PAUSED
+  ARCHIVED
+}
+
+enum KnowledgeSyncStatus {
+  PENDING
+  QUEUED
+  SYNCING
+  SYNCED
+  FAILED
+  PAUSED
+}
+
+enum PromptVersionStatus {
+  DRAFT
+  REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PromptVariableType {
+  STRING
+  NUMBER
+  BOOLEAN
+  DATE
+  JSON
+}
+
+enum PlaygroundExecutionMode {
+  CHAT
+  COMPLETION
+  AGENT
+  BATCH
+  TOOL_CALL
+}
+
+enum PlaygroundExecutionStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+}
+
+enum PlaygroundMessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum EvaluationRunStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+}
+
+enum EvaluationType {
+  AUTOMATED
+  HUMAN
+  HYBRID
+}
+
+enum EvaluationMetricType {
+  ACCURACY
+  CORRECTNESS
+  GROUNDEDNESS
+  FAITHFULNESS
+  RELEVANCE
+  LATENCY
+  COST
+  CUSTOM
+}
+
+enum ConversationStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum ConversationMessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum ConversationTraceStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+}
+
+enum AnalyticsWidgetType {
+  METRIC_CARD
+  LINE_CHART
+  AREA_CHART
+  BAR_CHART
+  PIE_CHART
+  TABLE
+  TIMELINE
+  HEATMAP
+  CUSTOM
+}
+
+enum AnalyticsTimeRange {
+  LAST_24H
+  LAST_7D
+  LAST_30D
+  LAST_90D
+  ALL_TIME
+  CUSTOM
+}
+
+enum AnalyticsRefreshPolicy {
+  MANUAL
+  REALTIME
+  HOURLY
+  DAILY
+  WEEKLY
+}
+
+enum ReviewTargetType {
+  ASSISTANT
+  PROMPT_VERSION
+  KNOWLEDGE_SOURCE
+  EVALUATION_RUN
+  CONVERSATION
+  ANALYTICS_REPORT
+}
+
+enum ReviewPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ReviewStatus {
+  DRAFT
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  CLOSED
+}
+
+enum ReviewDecisionType {
+  APPROVE
+  REJECT
+  REQUEST_CHANGES
+}
+
+enum ReleaseTargetType {
+  ASSISTANT
+  PROMPT_VERSION
+  KNOWLEDGE_SOURCE
+  EVALUATION
+}
+
+enum ReleaseStatus {
+  DRAFT
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  CANCELLED
+  ROLLED_BACK
+}
+
+enum ReleaseEnvironmentType {
+  DEVELOPMENT
+  QA
+  STAGING
+  PRODUCTION
+  SANDBOX
+  CUSTOM
+}
+
+enum ReleaseDeploymentStatus {
+  PENDING
+  QUEUED
+  DEPLOYING
+  VERIFYING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  ROLLING_BACK
+  ROLLED_BACK
+}
+
+model Profile {
+  id        String       @id @db.Uuid // Matches Supabase auth.users ID
+  email     String       @unique
+  name      String?
+  avatarUrl String?
+  
+  memberships Membership[]
+  
+  createdAssistants Assistant[] @relation("AssistantCreatedBy")
+  updatedAssistants Assistant[] @relation("AssistantUpdatedBy")
+  
+  createdKnowledgeSources KnowledgeSource[] @relation("KnowledgeCreatedBy")
+  updatedKnowledgeSources KnowledgeSource[] @relation("KnowledgeUpdatedBy")
+  attachedKnowledgeLinks  AssistantKnowledgeLink[]
+  
+  createdPrompts          Prompt[]          @relation("PromptCreatedBy")
+  updatedPrompts          Prompt[]          @relation("PromptUpdatedBy")
+  createdPromptVersions   PromptVersion[]   @relation("PromptVersionCreatedBy")
+  publishedPromptVersions PromptVersion[]   @relation("PromptVersionPublishedBy")
+
+  playgroundSessions      PlaygroundSession[] @relation("PlaygroundSessionCreatedBy")
+
+  evaluationDatasets      EvaluationDataset[] @relation("EvaluationDatasetCreatedBy")
+  evaluations             Evaluation[]        @relation("EvaluationCreatedBy")
+  
+  analyticsDashboards     AnalyticsDashboard[] @relation("AnalyticsDashboardCreatedBy")
+  
+  createdReviews          ReviewItem[]
+  assignedReviews         ReviewAssignment[]
+  reviewerDecisions       ReviewDecision[]
+  reviewComments          ReviewComment[]
+  reviewAuditLogs         ReviewAudit[]
+  
+  createdReleases         Release[]
+  releaseApprovals        ReleaseApproval[]
+  releaseAuditLogs        ReleaseAudit[]
+
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Workspace {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String       @unique
+  
+  memberships Membership[]
+  assistants  Assistant[]
+  knowledgeSources KnowledgeSource[]
+  labels      Label[]
+  prompts     Prompt[]
+  playgroundSessions PlaygroundSession[]
+  
+  evaluationDatasets EvaluationDataset[]
+  evaluations        Evaluation[]
+  evaluationMetrics  EvaluationMetric[]
+  
+  conversations      Conversation[]
+
+  analyticsDashboards AnalyticsDashboard[]
+  analyticsReports    AnalyticsReport[]
+  analyticsExports    AnalyticsExport[]
+  
+  reviewWorkflows     ReviewWorkflow[]
+  reviewItems         ReviewItem[]
+  
+  releaseEnvironments ReleaseEnvironment[]
+  releases            Release[]
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Membership {
+  id          String       @id @default(uuid()) @db.Uuid
+  profileId   String       @db.Uuid
+  workspaceId String       @db.Uuid
+  role        Role         @default(VIEWER)
+  
+  profile     Profile      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([profileId, workspaceId])
+}
+
+model Assistant {
+  id                    String              @id @default(uuid()) @db.Uuid
+  workspaceId           String              @db.Uuid
+  name                  String
+  slug                  String
+  description           String?
+  
+  status                AssistantStatus     @default(DRAFT)
+  visibility            AssistantVisibility @default(WORKSPACE)
+  
+  modelProvider         String
+  model                 String
+  defaultTemperature    Float               @default(0.7)
+  defaultMaxTokens      Int                 @default(2048)
+  publishedPromptVersionId String?          @db.Uuid
+  
+  createdById           String              @db.Uuid
+  updatedById           String?             @db.Uuid
+  
+  version               Int                 @default(1)
+  metadata              Json?
+  configuration         Json?
+
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  archivedAt            DateTime?
+  deletedAt             DateTime?
+
+  workspace             Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy             Profile             @relation("AssistantCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy             Profile?            @relation("AssistantUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  knowledgeLinks        AssistantKnowledgeLink[]
+  prompts               Prompt[]
+  playgroundSessions    PlaygroundSession[]
+  evaluations           Evaluation[]
+  conversations         Conversation[]
+  
+  reviewItems           ReviewItem[]
+  
+  releaseArtifacts      ReleaseArtifact[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, status])
+  @@index([workspaceId, updatedAt])
+  @@index([workspaceId, createdAt])
+}
+
+model KnowledgeSource {
+  id              String              @id @default(uuid()) @db.Uuid
+  workspaceId     String              @db.Uuid
+  name            String
+  slug            String
+  description     String?
+  
+  sourceType      KnowledgeSourceType
+  status          KnowledgeStatus     @default(DRAFT)
+  syncStatus      KnowledgeSyncStatus @default(PENDING)
+  
+  configuration   Json?
+  metadata        Json?
+  
+  documentCount   Int                 @default(0)
+  chunkCount      Int                 @default(0)
+  totalSizeBytes  Int                 @default(0)
+  lastError       String?
+  syncVersion     Int                 @default(0)
+  
+  lastSyncedAt    DateTime?
+  nextSyncAt      DateTime?
+  
+  createdById     String              @db.Uuid
+  updatedById     String?             @db.Uuid
+  
+  version         Int                 @default(1)
+  
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  archivedAt      DateTime?
+  deletedAt       DateTime?
+
+  workspace       Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy       Profile             @relation("KnowledgeCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy       Profile?            @relation("KnowledgeUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  assistantLinks  AssistantKnowledgeLink[]
+  
+  reviewItems     ReviewItem[]
+  
+  releaseArtifacts ReleaseArtifact[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, sourceType])
+  @@index([workspaceId, syncStatus])
+  @@index([workspaceId, updatedAt])
+}
+
+model AssistantKnowledgeLink {
+  id                  String          @id @default(uuid()) @db.Uuid
+  assistantId         String          @db.Uuid
+  knowledgeSourceId   String          @db.Uuid
+  attachedById        String          @db.Uuid
+  attachedAt          DateTime        @default(now())
+
+  assistant           Assistant       @relation(fields: [assistantId], references: [id], onDelete: Cascade)
+  knowledgeSource     KnowledgeSource @relation(fields: [knowledgeSourceId], references: [id], onDelete: Cascade)
+  attachedBy          Profile         @relation(fields: [attachedById], references: [id], onDelete: Restrict)
+
+  @@unique([assistantId, knowledgeSourceId])
+  @@index([assistantId])
+  @@index([knowledgeSourceId])
+}
+
+model Label {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workspaceId         String          @db.Uuid
+  name                String
+  color               String          @default("#000000")
+  
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  workspace           Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  promptLinks         PromptLabelLink[]
+  promptVersionLinks  PromptVersionLabelLink[]
+  evaluationLinks         EvaluationLabelLink[]
+  evaluationDatasetLinks  EvaluationDatasetLabelLink[]
+  evaluationRunLinks      EvaluationRunLabelLink[]
+  conversationLinks       ConversationLabelLink[]
+
+  @@unique([workspaceId, name])
+}
+
+model Prompt {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workspaceId         String          @db.Uuid
+  assistantId         String          @db.Uuid
+  name                String
+  slug                String
+  description         String?
+  
+  activeVersionId     String?         @db.Uuid
+  
+  createdById         String          @db.Uuid
+  updatedById         String?         @db.Uuid
+  
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  archivedAt          DateTime?
+  deletedAt           DateTime?
+
+  workspace           Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assistant           Assistant       @relation(fields: [assistantId], references: [id], onDelete: Cascade)
+  createdBy           Profile         @relation("PromptCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy           Profile?        @relation("PromptUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  versions            PromptVersion[]
+  variables           PromptVariable[]
+  labelLinks          PromptLabelLink[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, assistantId])
+}
+
+model PromptVersion {
+  id                    String          @id @default(uuid()) @db.Uuid
+  promptId              String          @db.Uuid
+  versionNumber         Int
+  title                 String
+  content               String          @db.Text
+  changelog             String?         @db.Text
+  
+  status                PromptVersionStatus @default(DRAFT)
+  
+  checksum              String?
+  estimatedInputTokens  Int             @default(0)
+  estimatedOutputTokens Int             @default(0)
+  
+  metadata              Json?
+  configuration         Json?
+  
+  createdById           String          @db.Uuid
+  publishedById         String?         @db.Uuid
+  
+  createdAt             DateTime        @default(now())
+  publishedAt           DateTime?
+  archivedAt            DateTime?
+
+  prompt                Prompt          @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  createdBy             Profile         @relation("PromptVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  publishedBy           Profile?        @relation("PromptVersionPublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  
+  labelLinks            PromptVersionLabelLink[]
+  playgroundSessions    PlaygroundSession[]
+  evaluations           Evaluation[]
+  conversations         Conversation[]
+  
+  reviewItems           ReviewItem[]
+  
+  releaseArtifacts      ReleaseArtifact[]
+
+  @@unique([promptId, versionNumber])
+  @@index([promptId, status])
+  @@index([promptId, createdAt])
+}
+
+model PromptVariable {
+  id                  String          @id @default(uuid()) @db.Uuid
+  promptId            String          @db.Uuid
+  name                String
+  type                PromptVariableType
+  defaultValue        String?
+  description         String?
+  isRequired          Boolean         @default(true)
+  
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  prompt              Prompt          @relation(fields: [promptId], references: [id], onDelete: Cascade)
+
+  @@unique([promptId, name])
+}
+
+model PromptLabelLink {
+  id                  String          @id @default(uuid()) @db.Uuid
+  promptId            String          @db.Uuid
+  labelId             String          @db.Uuid
+  
+  createdAt           DateTime        @default(now())
+
+  prompt              Prompt          @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  label               Label           @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@unique([promptId, labelId])
+  @@index([promptId])
+  @@index([labelId])
+}
+
+model PromptVersionLabelLink {
+  id                  String          @id @default(uuid()) @db.Uuid
+  promptVersionId     String          @db.Uuid
+  labelId             String          @db.Uuid
+  
+  createdAt           DateTime        @default(now())
+
+  promptVersion       PromptVersion   @relation(fields: [promptVersionId], references: [id], onDelete: Cascade)
+  label               Label           @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@unique([promptVersionId, labelId])
+  @@index([promptVersionId])
+  @@index([labelId])
+}
+
+model PlaygroundSession {
+  id                      String          @id @default(uuid()) @db.Uuid
+  workspaceId             String          @db.Uuid
+  assistantId             String?         @db.Uuid
+  promptVersionId         String?         @db.Uuid
+  name                    String
+  
+  executionMode           PlaygroundExecutionMode @default(CHAT)
+  knowledgeConfiguration  Json?
+  
+  createdById             String          @db.Uuid
+  
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  archivedAt              DateTime?
+  deletedAt               DateTime?
+
+  workspace               Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assistant               Assistant?      @relation(fields: [assistantId], references: [id], onDelete: SetNull)
+  promptVersion           PromptVersion?  @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+  createdBy               Profile         @relation("PlaygroundSessionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  messages                PlaygroundMessage[]
+  executions              PlaygroundExecution[]
+  variableSet             PlaygroundVariableSet?
+  conversations           Conversation[]
+
+  @@index([workspaceId, createdAt])
+  @@index([assistantId, createdAt])
+}
+
+model PlaygroundMessage {
+  id                      String          @id @default(uuid()) @db.Uuid
+  sessionId               String          @db.Uuid
+  role                    PlaygroundMessageRole
+  content                 String          @db.Text
+  executionId             String?         @db.Uuid
+  
+  createdAt               DateTime        @default(now())
+
+  session                 PlaygroundSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  execution               PlaygroundExecution? @relation(fields: [executionId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt])
+}
+
+model PlaygroundExecution {
+  id                      String          @id @default(uuid()) @db.Uuid
+  sessionId               String          @db.Uuid
+  status                  PlaygroundExecutionStatus @default(PENDING)
+  
+  modelProvider           String
+  model                   String
+  temperature             Float
+  maxTokens               Int
+  
+  inputTokens             Int             @default(0)
+  outputTokens            Int             @default(0)
+  latencyMs               Int             @default(0)
+  
+  estimatedCost           Float           @default(0)
+  currency                String          @default("USD")
+  
+  requestId               String?
+  traceId                 String?
+  executionVersion        String?
+  finishReason            String?
+  
+  metadata                Json?
+  configuration           Json?
+  providerResponse        Json?
+  usage                   Json?
+  error                   Json?
+  
+  createdAt               DateTime        @default(now())
+  completedAt             DateTime?
+
+  session                 PlaygroundSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  messages                PlaygroundMessage[]
+
+  @@index([sessionId, status])
+  @@index([traceId])
+}
+
+model PlaygroundVariableSet {
+  id                      String          @id @default(uuid()) @db.Uuid
+  sessionId               String          @db.Uuid
+  variables               Json
+  
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  session                 PlaygroundSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId])
+}
+
+// ---------------------------------------------------------
+// Evaluation Domain
+// ---------------------------------------------------------
+
+model EvaluationLabelLink {
+  id              String          @id @default(uuid()) @db.Uuid
+  evaluationId    String          @db.Uuid
+  labelId         String          @db.Uuid
+  
+  evaluation      Evaluation      @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  label           Label           @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  
+  createdAt       DateTime        @default(now())
+  
+  @@unique([evaluationId, labelId])
+  @@index([evaluationId])
+  @@index([labelId])
+}
+
+model EvaluationDatasetLabelLink {
+  id              String          @id @default(uuid()) @db.Uuid
+  datasetId       String          @db.Uuid
+  labelId         String          @db.Uuid
+  
+  dataset         EvaluationDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  label           Label             @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  
+  createdAt       DateTime        @default(now())
+  
+  @@unique([datasetId, labelId])
+  @@index([datasetId])
+  @@index([labelId])
+}
+
+model EvaluationRunLabelLink {
+  id              String          @id @default(uuid()) @db.Uuid
+  runId           String          @db.Uuid
+  labelId         String          @db.Uuid
+  
+  run             EvaluationRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+  label           Label           @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  
+  createdAt       DateTime        @default(now())
+  
+  @@unique([runId, labelId])
+  @@index([runId])
+  @@index([labelId])
+}
+
+model EvaluationDataset {
+  id              String          @id @default(uuid()) @db.Uuid
+  workspaceId     String          @db.Uuid
+  name            String
+  description     String?         @db.Text
+  
+  createdById     String          @db.Uuid
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy       Profile         @relation("EvaluationDatasetCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  
+  items           EvaluationDatasetItem[]
+  evaluations     Evaluation[]
+  labelLinks      EvaluationDatasetLabelLink[]
+
+  @@index([workspaceId, createdAt])
+}
+
+model EvaluationDatasetItem {
+  id              String          @id @default(uuid()) @db.Uuid
+  datasetId       String          @db.Uuid
+  
+  input           Json
+  expectedOutput  Json?
+  
+  metadata        Json?
+  variables       Json?
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  dataset         EvaluationDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  results         EvaluationResult[]
+  
+  @@index([datasetId, createdAt])
+}
+
+model EvaluationMetric {
+  id              String          @id @default(uuid()) @db.Uuid
+  workspaceId     String          @db.Uuid
+  name            String
+  type            EvaluationMetricType
+  description     String?         @db.Text
+  config          Json?
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  scores          EvaluationScore[]
+
+  @@index([workspaceId, createdAt])
+}
+
+model Evaluation {
+  id                      String          @id @default(uuid()) @db.Uuid
+  workspaceId             String          @db.Uuid
+  assistantId             String?         @db.Uuid
+  promptVersionId         String?         @db.Uuid
+  datasetId               String          @db.Uuid
+  
+  name                    String
+  type                    EvaluationType  @default(AUTOMATED)
+  knowledgeConfiguration  Json?
+  
+  createdById             String          @db.Uuid
+  
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  archivedAt              DateTime?
+  deletedAt               DateTime?
+
+  workspace               Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assistant               Assistant?      @relation(fields: [assistantId], references: [id], onDelete: SetNull)
+  promptVersion           PromptVersion?  @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+  dataset                 EvaluationDataset @relation(fields: [datasetId], references: [id], onDelete: Restrict)
+  createdBy               Profile         @relation("EvaluationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  runs                    EvaluationRun[]
+  labelLinks              EvaluationLabelLink[]
+  conversations           Conversation[]
+  
+  releaseArtifacts        ReleaseArtifact[]
+
+  @@index([workspaceId, createdAt])
+  @@unique([workspaceId, name])
+}
+
+model EvaluationRun {
+  id                      String          @id @default(uuid()) @db.Uuid
+  evaluationId            String          @db.Uuid
+  status                  EvaluationRunStatus @default(PENDING)
+  
+  traceReference          String?
+  requestId               String?
+  executionVersion        String?
+  estimatedCost           Float?
+  
+  executionConfiguration  Json?
+  metadata                Json?
+  usage                   Json?
+  providerMetadata        Json?
+  
+  startedAt               DateTime?
+  completedAt             DateTime?
+  durationMs              Int?
+  
+  createdAt               DateTime        @default(now())
+
+  evaluation              Evaluation      @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  results                 EvaluationResult[]
+  labelLinks              EvaluationRunLabelLink[]
+  
+  reviewItems             ReviewItem[]
+
+  @@index([evaluationId, status])
+}
+
+model EvaluationResult {
+  id                      String          @id @default(uuid()) @db.Uuid
+  runId                   String          @db.Uuid
+  datasetItemId           String          @db.Uuid
+  
+  executionReference      String?
+  actualOutput            Json?
+  scoreSummary            Json?
+  
+  metadata                Json?
+  evaluationMetadata      Json?
+  reasoning               String?         @db.Text
+  
+  createdAt               DateTime        @default(now())
+
+  run                     EvaluationRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+  datasetItem             EvaluationDatasetItem @relation(fields: [datasetItemId], references: [id], onDelete: Restrict)
+  scores                  EvaluationScore[]
+
+  @@index([runId, datasetItemId])
+}
+
+model EvaluationScore {
+  id                      String          @id @default(uuid()) @db.Uuid
+  resultId                String          @db.Uuid
+  metricId                String          @db.Uuid
+  
+  score                   Float
+  reasoning               String?         @db.Text
+  
+  createdAt               DateTime        @default(now())
+
+  result                  EvaluationResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  metric                  EvaluationMetric @relation(fields: [metricId], references: [id], onDelete: Restrict)
+
+  @@index([metricId, createdAt])
+}
+
+// ---------------------------------------------------------
+// Conversation Replay Domain
+// ---------------------------------------------------------
+
+model ConversationLabelLink {
+  id              String          @id @default(uuid()) @db.Uuid
+  conversationId  String          @db.Uuid
+  labelId         String          @db.Uuid
+  
+  conversation    Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  label           Label           @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  
+  createdAt       DateTime        @default(now())
+  
+  @@unique([conversationId, labelId])
+  @@index([conversationId])
+  @@index([labelId])
+}
+
+model Conversation {
+  id                      String          @id @default(uuid()) @db.Uuid
+  workspaceId             String          @db.Uuid
+  assistantId             String?         @db.Uuid
+  promptVersionId         String?         @db.Uuid
+  evaluationId            String?         @db.Uuid
+  playgroundSessionId     String?         @db.Uuid
+  
+  knowledgeConfiguration  Json?
+  requestId               String?
+  sessionId               String?
+  
+  status                  ConversationStatus @default(ACTIVE)
+  
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  archivedAt              DateTime?
+  deletedAt               DateTime?
+
+  workspace               Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assistant               Assistant?      @relation(fields: [assistantId], references: [id], onDelete: SetNull)
+  promptVersion           PromptVersion?  @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+  evaluation              Evaluation?     @relation(fields: [evaluationId], references: [id], onDelete: SetNull)
+  playgroundSession       PlaygroundSession? @relation(fields: [playgroundSessionId], references: [id], onDelete: SetNull)
+
+  messages                ConversationMessage[]
+  traces                  ConversationTrace[]
+  artifacts               ConversationArtifact[]
+  feedback                ConversationFeedback[]
+  labelLinks              ConversationLabelLink[]
+  
+  reviewItems             ReviewItem[]
+
+  @@index([workspaceId, status])
+  @@index([assistantId, createdAt])
+  @@index([createdAt])
+  @@index([requestId])
+}
+
+model ConversationMessage {
+  id                      String          @id @default(uuid()) @db.Uuid
+  conversationId          String          @db.Uuid
+  role                    ConversationMessageRole
+  content                 String          @db.Text
+  traceId                 String?         @db.Uuid
+  
+  createdAt               DateTime        @default(now())
+
+  conversation            Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  trace                   ConversationTrace? @relation(fields: [traceId], references: [id], onDelete: SetNull)
+  feedback                ConversationFeedback[]
+
+  @@index([conversationId, createdAt])
+}
+
+model ConversationTrace {
+  id                      String          @id @default(uuid()) @db.Uuid
+  conversationId          String          @db.Uuid
+  traceId                 String?
+  spanId                  String?
+  parentSpanId            String?
+  
+  status                  ConversationTraceStatus @default(PENDING)
+  provider                String?
+  model                   String?
+  
+  latencyMs               Int             @default(0)
+  inputTokens             Int             @default(0)
+  outputTokens            Int             @default(0)
+  estimatedCost           Float           @default(0)
+  
+  metadata                Json?
+  executionConfiguration  Json?
+  executionVersion        String?
+  providerResponse        Json?
+  usage                   Json?
+  error                   Json?
+  
+  startedAt               DateTime?
+  completedAt             DateTime?
+  createdAt               DateTime        @default(now())
+
+  conversation            Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  steps                   ConversationStep[]
+  messages                ConversationMessage[]
+  feedback                ConversationFeedback[]
+
+  @@index([conversationId])
+  @@index([traceId])
+}
+
+model ConversationStep {
+  id                      String          @id @default(uuid()) @db.Uuid
+  traceId                 String          @db.Uuid
+  
+  sequenceNumber          Int
+  stepType                String
+  status                  ConversationTraceStatus @default(PENDING)
+  
+  inputs                  Json?
+  outputs                 Json?
+  metadata                Json?
+  
+  durationMs              Int             @default(0)
+  startedAt               DateTime?
+  completedAt             DateTime?
+  createdAt               DateTime        @default(now())
+
+  trace                   ConversationTrace @relation(fields: [traceId], references: [id], onDelete: Cascade)
+  artifacts               ConversationArtifact[]
+
+  @@index([traceId, sequenceNumber])
+}
+
+model ConversationArtifact {
+  id                      String          @id @default(uuid()) @db.Uuid
+  conversationId          String          @db.Uuid
+  stepId                  String?         @db.Uuid
+  
+  type                    String
+  url                     String?
+  metadata                Json?
+  
+  createdAt               DateTime        @default(now())
+
+  conversation            Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  step                    ConversationStep? @relation(fields: [stepId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId])
+}
+
+model ConversationFeedback {
+  id                      String          @id @default(uuid()) @db.Uuid
+  conversationId          String          @db.Uuid
+  messageId               String?         @db.Uuid
+  traceId                 String?         @db.Uuid
+  
+  score                   Float
+  comment                 String?         @db.Text
+  metadata                Json?
+  
+  createdAt               DateTime        @default(now())
+
+  conversation            Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message                 ConversationMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  trace                   ConversationTrace? @relation(fields: [traceId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId])
+}
+
+// ---------------------------------------------------------
+// Analytics Domain
+// ---------------------------------------------------------
+
+model AnalyticsDashboard {
+  id              String          @id @default(uuid()) @db.Uuid
+  workspaceId     String          @db.Uuid
+  name            String
+  slug            String
+  description     String?         @db.Text
+  
+  isDefault       Boolean         @default(false)
+  refreshPolicy   AnalyticsRefreshPolicy @default(MANUAL)
+  
+  version         Int             @default(1)
+  metadata        Json?
+  
+  createdById     String          @db.Uuid
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  archivedAt      DateTime?
+  deletedAt       DateTime?
+
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy       Profile         @relation("AnalyticsDashboardCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  widgets         AnalyticsWidget[]
+  exports         AnalyticsExport[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, name])
+}
+
+model AnalyticsWidget {
+  id                  String          @id @default(uuid()) @db.Uuid
+  dashboardId         String          @db.Uuid
+  name                String
+  
+  widgetType          AnalyticsWidgetType
+  dataSource          String
+  
+  queryDefinition     Json?
+  visualizationConfig Json?
+  layout              Json?
+  
+  orderIndex          Int             @default(0)
+  
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  dashboard           AnalyticsDashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  @@index([dashboardId, orderIndex])
+}
+
+model AnalyticsReport {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workspaceId         String          @db.Uuid
+  name                String
+  description         String?         @db.Text
+  
+  schedule            String?         // Cron expression
+  
+  executionConfig     Json?
+  outputConfig        Json?
+  
+  lastRunAt           DateTime?
+  
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  workspace           Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  snapshots           AnalyticsSnapshot[]
+  
+  reviewItems         ReviewItem[]
+
+  @@index([workspaceId, createdAt])
+}
+
+model AnalyticsSnapshot {
+  id                  String          @id @default(uuid()) @db.Uuid
+  reportId            String          @db.Uuid
+  dashboardId         String?         @db.Uuid
+  
+  data                Json
+  metadata            Json?
+  
+  createdAt           DateTime        @default(now())
+
+  report              AnalyticsReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt])
+}
+
+model AnalyticsMetric {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workspaceId         String          @db.Uuid
+  domain              String
+  name                String
+  
+  value               Float
+  dimensions          Json?
+  
+  timestamp           DateTime        @default(now())
+
+  @@index([workspaceId, domain, name, timestamp])
+}
+
+model AnalyticsExport {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workspaceId         String          @db.Uuid
+  dashboardId         String?         @db.Uuid
+  
+  requestId           String?
+  format              String          // CSV, JSON, PDF
+  status              String          @default("PENDING")
+  url                 String?
+  metadata            Json?
+  
+  completedAt         DateTime?
+  
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  workspace           Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  dashboard           AnalyticsDashboard? @relation(fields: [dashboardId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status])
+}
+
+// ---------------------------------------------------------
+// Review Queue Domain
+// ---------------------------------------------------------
+
+model ReviewWorkflow {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workspaceId         String          @db.Uuid
+  name                String
+  description         String?         @db.Text
+  triggerConditions   Json?
+  
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  workspace           Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  stages              ReviewStage[]
+  reviewItems         ReviewItem[]
+
+  @@index([workspaceId, createdAt])
+}
+
+model ReviewStage {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workflowId          String          @db.Uuid
+  name                String
+  orderIndex          Int
+  requireAllAssignees Boolean         @default(false)
+  escalationPolicy    Json?
+  
+  createdAt           DateTime        @default(now())
+
+  workflow            ReviewWorkflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  assignments         ReviewAssignment[]
+  decisions           ReviewDecision[]
+
+  @@index([workflowId, orderIndex])
+}
+
+model ReviewItem {
+  id                      String          @id @default(uuid()) @db.Uuid
+  workspaceId             String          @db.Uuid
+  workflowId              String?         @db.Uuid
+  
+  title                   String
+  description             String?         @db.Text
+  status                  ReviewStatus    @default(DRAFT)
+  priority                ReviewPriority  @default(NORMAL)
+  targetType              ReviewTargetType
+  
+  targetAssistantId       String?         @db.Uuid
+  targetPromptVersionId   String?         @db.Uuid
+  targetKnowledgeSourceId String?         @db.Uuid
+  targetEvaluationRunId   String?         @db.Uuid
+  targetConversationId    String?         @db.Uuid
+  targetAnalyticsReportId String?         @db.Uuid
+  
+  requestId               String?
+  dueAt                   DateTime?
+  completedAt             DateTime?
+  metadata                Json?
+  
+  createdById             String          @db.Uuid
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  resolvedAt              DateTime?
+
+  workspace               Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflow                ReviewWorkflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  createdBy               Profile         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  
+  assistant               Assistant?      @relation(fields: [targetAssistantId], references: [id], onDelete: SetNull)
+  promptVersion           PromptVersion?  @relation(fields: [targetPromptVersionId], references: [id], onDelete: SetNull)
+  knowledgeSource         KnowledgeSource? @relation(fields: [targetKnowledgeSourceId], references: [id], onDelete: SetNull)
+  evaluationRun           EvaluationRun?  @relation(fields: [targetEvaluationRunId], references: [id], onDelete: SetNull)
+  conversation            Conversation?   @relation(fields: [targetConversationId], references: [id], onDelete: SetNull)
+  analyticsReport         AnalyticsReport? @relation(fields: [targetAnalyticsReportId], references: [id], onDelete: SetNull)
+
+  assignments             ReviewAssignment[]
+  decisions               ReviewDecision[]
+  comments                ReviewComment[]
+  attachments             ReviewAttachment[]
+  auditLogs               ReviewAudit[]
+
+  @@index([workspaceId, status, priority])
+  @@index([workspaceId, targetType])
+  @@index([workflowId, createdAt])
+}
+
+model ReviewAssignment {
+  id                  String          @id @default(uuid()) @db.Uuid
+  reviewItemId        String          @db.Uuid
+  stageId             String?         @db.Uuid
+  assigneeId          String          @db.Uuid
+  status              ReviewStatus    @default(ASSIGNED)
+  
+  createdAt           DateTime        @default(now())
+
+  reviewItem          ReviewItem      @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+  stage               ReviewStage?    @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  assignee            Profile         @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
+
+  @@index([assigneeId, status])
+}
+
+model ReviewDecision {
+  id                  String          @id @default(uuid()) @db.Uuid
+  reviewItemId        String          @db.Uuid
+  stageId             String?         @db.Uuid
+  reviewerId          String          @db.Uuid
+  
+  decision            ReviewDecisionType
+  comment             String?         @db.Text
+  decisionMetadata    Json?
+  
+  createdAt           DateTime        @default(now())
+
+  reviewItem          ReviewItem      @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+  stage               ReviewStage?    @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  reviewer            Profile         @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([reviewItemId])
+}
+
+model ReviewComment {
+  id                  String          @id @default(uuid()) @db.Uuid
+  reviewItemId        String          @db.Uuid
+  authorId            String          @db.Uuid
+  content             String          @db.Text
+  metadata            Json?
+  
+  createdAt           DateTime        @default(now())
+
+  reviewItem          ReviewItem      @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+  author              Profile         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([reviewItemId, createdAt])
+}
+
+model ReviewAttachment {
+  id                  String          @id @default(uuid()) @db.Uuid
+  reviewItemId        String          @db.Uuid
+  url                 String
+  type                String
+  metadata            Json?
+  
+  createdAt           DateTime        @default(now())
+
+  reviewItem          ReviewItem      @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+
+  @@index([reviewItemId])
+}
+
+model ReviewAudit {
+  id                  String          @id @default(uuid()) @db.Uuid
+  reviewItemId        String          @db.Uuid
+  actorId             String          @db.Uuid
+  eventType           String
+  requestId           String?
+  previousState       Json?
+  newState            Json?
+  
+  createdAt           DateTime        @default(now())
+
+  reviewItem          ReviewItem      @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+  actor               Profile         @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([reviewItemId, createdAt])
+}
+
+// ---------------------------------------------------------
+// Release Center Domain
+// ---------------------------------------------------------
+
+model ReleaseEnvironment {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workspaceId         String          @db.Uuid
+  name                String
+  type                ReleaseEnvironmentType
+  
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  workspace           Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deployments         ReleaseDeployment[]
+
+  @@unique([workspaceId, name])
+}
+
+model Release {
+  id                  String          @id @default(uuid()) @db.Uuid
+  workspaceId         String          @db.Uuid
+  name                String
+  description         String?         @db.Text
+  status              ReleaseStatus   @default(DRAFT)
+  
+  requestId           String?
+  metadata            Json?
+  
+  createdById         String          @db.Uuid
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  workspace           Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy           Profile         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  
+  versions            ReleaseVersion[]
+  artifacts           ReleaseArtifact[]
+  auditLogs           ReleaseAudit[]
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, createdAt])
+}
+
+model ReleaseVersion {
+  id                  String          @id @default(uuid()) @db.Uuid
+  releaseId           String          @db.Uuid
+  semanticVersion     String
+  buildNumber         Int
+  checksum            String?
+  manifest            Json?
+  
+  createdAt           DateTime        @default(now())
+
+  release             Release         @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  deployments         ReleaseDeployment[]
+
+  @@unique([releaseId, semanticVersion])
+  @@unique([releaseId, buildNumber])
+}
+
+model ReleaseArtifact {
+  id                      String          @id @default(uuid()) @db.Uuid
+  releaseId               String          @db.Uuid
+  targetType              ReleaseTargetType
+  
+  targetAssistantId       String?         @db.Uuid
+  targetPromptVersionId   String?         @db.Uuid
+  targetKnowledgeSourceId String?         @db.Uuid
+  targetEvaluationId      String?         @db.Uuid
+  
+  createdAt               DateTime        @default(now())
+
+  release                 Release         @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  
+  assistant               Assistant?      @relation(fields: [targetAssistantId], references: [id], onDelete: SetNull)
+  promptVersion           PromptVersion?  @relation(fields: [targetPromptVersionId], references: [id], onDelete: SetNull)
+  knowledgeSource         KnowledgeSource? @relation(fields: [targetKnowledgeSourceId], references: [id], onDelete: SetNull)
+  evaluation              Evaluation?     @relation(fields: [targetEvaluationId], references: [id], onDelete: SetNull)
+
+  @@index([releaseId])
+}
+
+model ReleaseDeployment {
+  id                  String          @id @default(uuid()) @db.Uuid
+  releaseVersionId    String          @db.Uuid
+  environmentId       String          @db.Uuid
+  
+  status              ReleaseDeploymentStatus @default(PENDING)
+  deploymentId        String?
+  
+  startedAt           DateTime?
+  completedAt         DateTime?
+  durationMs          Int?
+  deploymentMetadata  Json?
+  
+  createdAt           DateTime        @default(now())
+
+  version             ReleaseVersion  @relation(fields: [releaseVersionId], references: [id], onDelete: Cascade)
+  environment         ReleaseEnvironment @relation(fields: [environmentId], references: [id], onDelete: Restrict)
+  approvals           ReleaseApproval[]
+  rollbacks           ReleaseRollback[]
+
+  @@index([environmentId, status])
+  @@index([deploymentId])
+}
+
+model ReleaseApproval {
+  id                  String          @id @default(uuid()) @db.Uuid
+  deploymentId        String          @db.Uuid
+  reviewerId          String          @db.Uuid
+  status              String          // APPROVE, REJECT
+  
+  createdAt           DateTime        @default(now())
+
+  deployment          ReleaseDeployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+  reviewer            Profile         @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([deploymentId])
+}
+
+model ReleaseRollback {
+  id                  String          @id @default(uuid()) @db.Uuid
+  deploymentId        String          @db.Uuid
+  rollbackReason      String?         @db.Text
+  rollbackMetadata    Json?
+  
+  createdAt           DateTime        @default(now())
+
+  deployment          ReleaseDeployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+
+  @@index([deploymentId])
+}
+
+model ReleaseAudit {
+  id                  String          @id @default(uuid()) @db.Uuid
+  releaseId           String          @db.Uuid
+  actorId             String          @db.Uuid
+  action              String
+  
+  createdAt           DateTime        @default(now())
+
+  release             Release         @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  actor               Profile         @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([releaseId, createdAt])
+}
