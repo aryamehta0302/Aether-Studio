@@ -5,6 +5,12 @@
   </p>
 </p>
 
+---
+
+**Team Name:** SOLO WOLF (Solo Participant)  
+**Participant:** Arya Mehta  
+**College:** CHARUSAT University (Charotar University of Science & Technology)
+
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react" />
